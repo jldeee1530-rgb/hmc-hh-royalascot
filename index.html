@@ -1012,6 +1012,10 @@
             box-shadow: 0 5px 18px rgba(0,0,0,.45);
         }
 
+        .updates-panel.registration-mode .updates-controls {
+            display: none;
+        }
+
         /* Videos keep the original framed announcement presentation. */
         .updates-panel.video-mode .updates-stage {
             border: 2px solid #d7b46c;
@@ -1311,7 +1315,7 @@
     <header>
         <div class="wrap nav">
             <div class="brand">♛ &nbsp; HH | HMC Christmas Party 2026</div>
-            <nav><a href="#home">HOME</a><a href="#PROGRAM">ROYAL PROGRAM</a><a href="#ROYAL-TEASER">TEASER</a><a href="#memory-lane">MEMORY LANE</a><a href="#albums">ALBUMS</a><a href="#department-banner">DEPARTMENT BANNER</a><a href="#updatesPopup" id="openAnnouncements">ANNOUNCEMENTS</a></nav>
+            <nav><a href="#home">HOME</a><a href="#PROGRAM">ROYAL PROGRAM</a><a href="#ROYAL-TEASER">TEASER</a><a href="#memory-lane">MEMORY LANE</a><a href="#albums">ALBUMS</a><a href="#department-banner">DEPARTMENT BANNER</a><a href="#updatesPopup" id="openAnnouncements">ANNOUNCEMENTS</a><a href="#updatesPopup" id="openRegistration">SCAN QR to REGISTER</a></nav>
         </div>
     </header>
     <main id="home">
@@ -1895,6 +1899,7 @@
 
             let current = 0;
             let timer = null;
+            let registrationOnly = false;
 
             function showSlide(index) {
                 current = (index + updateSlides.length) % updateSlides.length;
@@ -1965,6 +1970,7 @@
 
             function startTimer() {
                 stopTimer();
+                if (registrationOnly) return;
                 const activeSlide = updateSlides[current];
                 const activeMediaPath = activeSlide.video || activeSlide.image;
                 const activeIsVideo = /\.(mp4|webm|ogg)(\?.*)?$/i.test(activeMediaPath || '');
@@ -1978,6 +1984,8 @@
 
             function closePopup() {
                 popup.classList.remove('show');
+                registrationOnly = false;
+                popup.querySelector('.updates-panel').classList.remove('registration-mode');
                 stopTimer();
                 video.pause();
                 try { sessionStorage.setItem('royalUpdatesSeen', 'yes'); } catch (e) { }
@@ -1985,9 +1993,19 @@
 
             document.getElementById('openAnnouncements').addEventListener('click', event => {
                 event.preventDefault();
+                registrationOnly = false;
+                popup.querySelector('.updates-panel').classList.remove('registration-mode');
                 popup.classList.add('show');
                 showSlide(current);
                 startTimer();
+            });
+
+            document.getElementById('openRegistration').addEventListener('click', event => {
+                event.preventDefault();
+                registrationOnly = true;
+                popup.querySelector('.updates-panel').classList.add('registration-mode');
+                popup.classList.add('show');
+                showSlide(0);
             });
 
             document.getElementById('updatesClose').addEventListener('click', closePopup);
@@ -2001,8 +2019,8 @@
             document.addEventListener('keydown', event => {
                 if (!popup.classList.contains('show')) return;
                 if (event.key === 'Escape') closePopup();
-                if (event.key === 'ArrowLeft') { showSlide(current - 1); restartTimer(); }
-                if (event.key === 'ArrowRight') { showSlide(current + 1); restartTimer(); }
+                if (!registrationOnly && event.key === 'ArrowLeft') { showSlide(current - 1); restartTimer(); }
+                if (!registrationOnly && event.key === 'ArrowRight') { showSlide(current + 1); restartTimer(); }
             });
 
             showSlide(0);
