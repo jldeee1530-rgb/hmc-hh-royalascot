@@ -1517,7 +1517,6 @@
                 <video
     id="updatesVideo"
     controls
-    autoplay
     loop
     playsinline
     style="display:none; width:100%; height:100%; object-fit:contain;">
@@ -1900,6 +1899,7 @@
             let current = 0;
             let timer = null;
             let registrationOnly = false;
+            let autoplayVideos = false;
 
             function showSlide(index) {
                 current = (index + updateSlides.length) % updateSlides.length;
@@ -1926,11 +1926,18 @@
                         video.load();
                     }
 
-                    const playPromise = video.play();
-                    if (playPromise && typeof playPromise.catch === 'function') {
-                        playPromise.catch(error => {
-                            console.warn('Announcement video could not autoplay:', error);
+                    if (autoplayVideos && popup.classList.contains('show')) {
+                        document.querySelectorAll('video').forEach(otherVideo => {
+                            if (otherVideo !== video) otherVideo.pause();
                         });
+                        const playPromise = video.play();
+                        if (playPromise && typeof playPromise.catch === 'function') {
+                            playPromise.catch(error => {
+                                console.warn('Announcement video could not autoplay:', error);
+                            });
+                        }
+                    } else {
+                        video.pause();
                     }
                 } else {
                     video.pause();
@@ -1957,7 +1964,11 @@
                 const dot = document.createElement('button');
                 dot.type = 'button';
                 dot.setAttribute('aria-label', 'Show update ' + (i + 1));
-                dot.addEventListener('click', () => { showSlide(i); restartTimer(); });
+                dot.addEventListener('click', () => {
+                    autoplayVideos = true;
+                    showSlide(i);
+                    restartTimer();
+                });
                 dots.appendChild(dot);
             });
 
@@ -1970,6 +1981,7 @@
 
             function startTimer() {
                 stopTimer();
+                if (!popup.classList.contains('show')) return;
                 if (registrationOnly) return;
                 const activeSlide = updateSlides[current];
                 const activeMediaPath = activeSlide.video || activeSlide.image;
@@ -1985,15 +1997,18 @@
             function closePopup() {
                 popup.classList.remove('show');
                 registrationOnly = false;
+                autoplayVideos = false;
                 popup.querySelector('.updates-panel').classList.remove('registration-mode');
                 stopTimer();
                 video.pause();
+                video.currentTime = 0;
                 try { sessionStorage.setItem('royalUpdatesSeen', 'yes'); } catch (e) { }
             }
 
             document.getElementById('openAnnouncements').addEventListener('click', event => {
                 event.preventDefault();
                 registrationOnly = false;
+                autoplayVideos = true;
                 popup.querySelector('.updates-panel').classList.remove('registration-mode');
                 popup.classList.add('show');
                 showSlide(current);
@@ -2003,14 +2018,23 @@
             document.getElementById('openRegistration').addEventListener('click', event => {
                 event.preventDefault();
                 registrationOnly = true;
+                autoplayVideos = false;
                 popup.querySelector('.updates-panel').classList.add('registration-mode');
                 popup.classList.add('show');
                 showSlide(0);
             });
 
             document.getElementById('updatesClose').addEventListener('click', closePopup);
-            document.getElementById('updatesPrev').addEventListener('click', () => { showSlide(current - 1); restartTimer(); });
-            document.getElementById('updatesNext').addEventListener('click', () => { showSlide(current + 1); restartTimer(); });
+            document.getElementById('updatesPrev').addEventListener('click', () => {
+                autoplayVideos = true;
+                showSlide(current - 1);
+                restartTimer();
+            });
+            document.getElementById('updatesNext').addEventListener('click', () => {
+                autoplayVideos = true;
+                showSlide(current + 1);
+                restartTimer();
+            });
 
             popup.addEventListener('click', event => {
                 if (event.target === popup) closePopup();
@@ -2019,8 +2043,16 @@
             document.addEventListener('keydown', event => {
                 if (!popup.classList.contains('show')) return;
                 if (event.key === 'Escape') closePopup();
-                if (!registrationOnly && event.key === 'ArrowLeft') { showSlide(current - 1); restartTimer(); }
-                if (!registrationOnly && event.key === 'ArrowRight') { showSlide(current + 1); restartTimer(); }
+                if (!registrationOnly && event.key === 'ArrowLeft') {
+                    autoplayVideos = true;
+                    showSlide(current - 1);
+                    restartTimer();
+                }
+                if (!registrationOnly && event.key === 'ArrowRight') {
+                    autoplayVideos = true;
+                    showSlide(current + 1);
+                    restartTimer();
+                }
             });
 
             showSlide(0);
