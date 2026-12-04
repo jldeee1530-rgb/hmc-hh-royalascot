@@ -1034,7 +1034,8 @@
             white-space: nowrap;
         }
 
-        .updates-panel.registration-mode .registration-link {
+        .updates-panel.registration-mode .registration-link,
+        .updates-panel.rsvp-slide.png-mode .registration-link {
             display: table;
         }
 
@@ -1935,6 +1936,7 @@
                 const panel = popup.querySelector('.updates-panel');
                 panel.classList.toggle('video-mode', isVideo);
                 panel.classList.toggle('png-mode', !isVideo && /\.png(\?.*)?$/i.test(mediaPath || ''));
+                panel.classList.toggle('rsvp-slide', slide.image === 'media/announcement/a3.png');
 
                 if (isVideo) {
                     image.style.display = 'none';
